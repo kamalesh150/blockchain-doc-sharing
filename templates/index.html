@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Blockchain Document Sharing</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: white;
+            padding: 40px;
+            max-width: 900px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #00ffd5;
+            text-align: center;
+        }
+
+        h2 {
+            margin-top: 40px;
+        }
+
+        button {
+            padding: 10px 18px;
+            background: #00ffd5;
+            border: none;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        input {
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+            width: 300px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.08);
+            padding: 20px;
+            margin-top: 15px;
+            border-radius: 10px;
+        }
+
+        hr {
+            margin-top: 40px;
+            border: 0.5px solid rgba(255,255,255,0.2);
+        }
+    </style>
+</head>
+<body>
+
+<h1>🚀 Blockchain Document Sharing</h1>
+
+<h2>📤 Upload File</h2>
+<form id="uploadForm">
+    <input type="file" name="file" required>
+    <button type="submit">Upload</button>
+</form>
+
+<div id="uploadResult"></div>
+
+<hr>
+
+<h2>📄 View Documents</h2>
+<button onclick="loadDocuments()">Load Documents</button>
+<div id="documents"></div>
+
+<hr>
+
+<h2>🔍 Verify Document</h2>
+<input type="text" id="verifyCid" placeholder="Enter CID">
+<button onclick="verifyDocument()">Verify</button>
+<div id="verifyResult"></div>
+
+<script>
+    document.getElementById("uploadForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        let formData = new FormData(this);
+
+        let response = await fetch("/upload", {
+            method: "POST",
+            body: formData
+        });
+
+        let result = await response.json();
+
+        document.getElementById("uploadResult").innerHTML =
+            "<div class='card'>" +
+            "<b>Status:</b> " + result.message + "<br>" +
+            "<b>CID:</b> " + result.cid + "<br>" +
+            "<b>Block:</b> " + result.block_number +
+            "</div>";
+    });
+
+    async function loadDocuments() {
+        let response = await fetch("/documents");
+        let docs = await response.json();
+
+        let html = "";
+
+        docs.forEach(doc => {
+            html += "<div class='card'>" +
+                "<b>ID:</b> " + doc.id + "<br>" +
+                "<b>CID:</b> " + doc.cid + "<br>" +
+                "<b>Owner:</b> " + doc.owner + "<br><br>" +
+                "<a href='https://ipfs.io/ipfs/" + doc.cid + "' target='_blank'>" +
+                "<button>View / Download</button></a>" +
+                "</div>";
+        });
+
+        document.getElementById("documents").innerHTML = html;
+    }
+
+    async function verifyDocument() {
+        let cid = document.getElementById("verifyCid").value;
+
+        let response = await fetch("/verify/" + cid);
+        let result = await response.json();
+
+        if (result.verified) {
+            document.getElementById("verifyResult").innerHTML =
+                "<div class='card'>" +
+                "✅ Document Verified<br>" +
+                "ID: " + result.document_id + "<br>" +
+                "Owner: " + result.owner +
+                "</div>";
+        } else {
+            document.getElementById("verifyResult").innerHTML =
+                "<div class='card'>❌ Not Found on Blockchain</div>";
+        }
+    }
+</script>
+
+</body>
+</html>
